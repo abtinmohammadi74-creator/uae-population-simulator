@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>UAE Population Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; margin: 20px; background-color: #f5f5f5; }
+h1 { color: #0066cc; }
+.policy { margin-bottom: 15px; }
+.chart-container { width: 90%; max-width: 800px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+<h1>UAE Sustainable Population Policy Simulator</h1>
+<p>Explore how different policies affect population growth and resource use in the UAE over 20 years.</p>
+
+<h2>Policies</h2>
+<div class="policy">
+  <input type="checkbox" id="immigration" checked> Smart Immigration<br>
+  <input type="checkbox" id="water"> Water Efficiency<br>
+  <input type="checkbox" id="cities" checked> Smart Cities
+</div>
+
+<h2>Population Projection</h2>
+<div class="chart-container">
+  <canvas id="populationChart"></canvas>
+</div>
+
+<h2>Resource Use</h2>
+<div class="chart-container">
+  <canvas id="resourceChart"></canvas>
+</div>
+
+<script>
+// ==== Data ====
+const years = [];
+for(let y=2024;y<=2043;y++){years.push(y);} // 20 years
+
+const basePopulation = [
+9500000,9900000,10350000,10800000,11250000,11700000,12150000,12600000,13050000,13500000,
+13750000,14000000,14250000,14500000,14750000,15000000,15250000,15500000,15750000,16000000
+]; // نمونه
+const baseGrowthRate = 0.0414; // 4.14%
+const baseWaterUse = 4.2; // billion m³
+const availableWater = 5.0; // billion m³
+
+const policyAdjustments = {
+  immigration: -0.002,
+  water: 0,
+  cities: -0.001
+};
+
+// ==== Functions ====
+function calcPopulation() {
+  let pop = [...basePopulation];
+  let adjust = 0;
+  if(document.getElementById('immigration').checked) adjust += policyAdjustments.immigration;
+  if(document.getElementById('water').checked) adjust += policyAdjustments.water;
+  if(document.getElementById('cities').checked) adjust += policyAdjustments.cities;
+  for(let i=1;i<pop.length;i++){
+    pop[i] = pop[i-1]*(1+baseGrowthRate + adjust);
+  }
+  return pop;
+}
+
+function calcResourceUse() {
+  let adjust = 0;
+  if(document.getElementById('water').checked) adjust += 0.02; // policy effect
+  if(document.getElementById('cities').checked) adjust += 0.01;
+  let used = baseWaterUse*(1+adjust);
+  return [used, availableWater-used];
+}
+
+// ==== Charts ====
+const popCtx = document.getElementById('populationChart').getContext('2d');
+let populationChart = new Chart(popCtx, {
+  type: 'line',
+  data: {
+    labels: years,
+    datasets: [{
+      label: 'Population with Policies',
+      data: calcPopulation(),
+      borderColor: 'blue',
+      fill: false
+    },{
+      label: 'Base Population',
+      data: basePopulation,
+      borderColor: 'green',
+      fill: false
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: { y: { title: { display: true, text: 'Population' } } }
+  }
+});
+
+const resCtx = document.getElementById('resourceChart').getContext('2d');
+let resourceChart = new Chart(resCtx, {
+  type: 'pie',
+  data: {
+    labels: ['Used Water','Available Water'],
+    datasets: [{
+      data: calcResourceUse(),
+      backgroundColor: ['red','green']
+    }]
+  }
+});
+
+// ==== Event Listener ====
+document.querySelectorAll('.policy input').forEach(cb=>{
+  cb.addEventListener('change', ()=>{
+    populationChart.data.datasets[0].data = calcPopulation();
+    populationChart.update();
+    resourceChart.data.datasets[0].data = calcResourceUse();
+    resourceChart.update();
+  });
+});
+</script>
+</body>
+</html>
